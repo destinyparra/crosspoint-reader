@@ -305,16 +305,16 @@ void HomeActivity::render(RenderLock&&) {
   renderer.clearScreen();
   bool bufferRestored = coverBufferStored && restoreCoverBuffer();
 
-  // GUI.drawHeader(renderer,
-  //                Rect{0, metrics.topPadding, pageWidth,
-  //                metrics.homeTopPadding}, metrics.homeContinueReadingInMenu
-  //                && !recentBooks.empty()
-  //                    ? recentBooks[0].title.c_str()
-  //                    : nullptr);
-
   GUI.drawHeader(renderer,
-                 Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding},
-                 "Reading Dashboard");
+                 Rect{0, metrics.topPadding, pageWidth,
+                 metrics.homeTopPadding}, metrics.homeContinueReadingInMenu
+                 && !recentBooks.empty()
+                     ? recentBooks[0].title.c_str()
+                     : nullptr);
+
+  // GUI.drawHeader(renderer,
+  //                Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding},
+  //                "Reading Dashboard");
 
   // Record the tile rect so storeCoverBuffer (called from the theme) knows
   // which sub-region of the framebuffer to snapshot. ~16 KB in Portrait
