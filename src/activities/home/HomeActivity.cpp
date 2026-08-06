@@ -306,15 +306,14 @@ void HomeActivity::render(RenderLock&&) {
   bool bufferRestored = coverBufferStored && restoreCoverBuffer();
 
   GUI.drawHeader(renderer,
-                 Rect{0, metrics.topPadding, pageWidth,
-                 metrics.homeTopPadding}, metrics.homeContinueReadingInMenu
-                 && !recentBooks.empty()
+                 Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding},
+                 metrics.homeContinueReadingInMenu && !recentBooks.empty()
                      ? recentBooks[0].title.c_str()
                      : nullptr);
 
   // GUI.drawHeader(renderer,
-  //                Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding},
-  //                "Reading Dashboard");
+  //                Rect{0, metrics.topPadding, pageWidth,
+  //                metrics.homeTopPadding}, "Reading Dashboard");
 
   // Record the tile rect so storeCoverBuffer (called from the theme) knows
   // which sub-region of the framebuffer to snapshot. ~16 KB in Portrait
@@ -329,6 +328,10 @@ void HomeActivity::render(RenderLock&&) {
       Rect{0, metrics.homeTopPadding, pageWidth, metrics.homeCoverTileHeight},
       recentBooks, selectorIndex, coverRendered, coverBufferStored,
       bufferRestored, std::bind(&HomeActivity::storeCoverBuffer, this));
+
+  renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding,
+                    metrics.homeTopPadding + metrics.verticalSpacing,
+                    "Current Book: Test Book");
 
   // Build menu items dynamically
   std::vector<const char*> menuItems = {
