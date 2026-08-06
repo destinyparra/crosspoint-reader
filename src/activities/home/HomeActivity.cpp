@@ -329,9 +329,23 @@ void HomeActivity::render(RenderLock&&) {
       recentBooks, selectorIndex, coverRendered, coverBufferStored,
       bufferRestored, std::bind(&HomeActivity::storeCoverBuffer, this));
 
-  renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding,
-                    metrics.homeTopPadding + metrics.verticalSpacing,
-                    "Current Book: Test Book");
+  // -------_ TEST _-------
+  // renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding,
+  //                   metrics.homeTopPadding + metrics.verticalSpacing,
+  //                   "Current Book: Test Book");
+
+  // Static for test
+  const char* progressText = "42%";
+
+  const int progressTextWidth =
+      renderer.getTextWidth(UI_10_FONT_ID, progressText);
+
+  const int progressX =
+      pageWidth - metrics.contentSidePadding - progressTextWidth;
+
+  const int progressY = metrics.homeTopPadding - metrics.verticalSpacing;
+
+  renderer.drawText(UI_10_FONT_ID, progressX, progressY, progressText);
 
   // Build menu items dynamically
   std::vector<const char*> menuItems = {
