@@ -12,6 +12,7 @@
 #include "home/CrashActivity.h"
 #include "home/FileBrowserActivity.h"
 #include "home/HomeActivity.h"
+#include "home/ReadingStatsActivity.h"
 #include "home/RecentBooksActivity.h"
 #include "network/CrossPointWebServerActivity.h"
 #include "reader/ReaderActivity.h"
@@ -27,12 +28,14 @@ void ActivityManager::begin() {
 #else
   constexpr BaseType_t renderTaskCore = 0;
 #endif
-  xTaskCreatePinnedToCore(&renderTaskTrampoline, "ActivityManagerRender",
-                          8192,               // Stack size
-                          this,               // Parameters
-                          1,                  // Priority
-                          &renderTaskHandle,  // Task handle
-                          renderTaskCore  // Keep long renders/cover decodes off CPU 0's idle watchdog when available
+  xTaskCreatePinnedToCore(
+      &renderTaskTrampoline, "ActivityManagerRender",
+      8192,               // Stack size
+      this,               // Parameters
+      1,                  // Priority
+      &renderTaskHandle,  // Task handle
+      renderTaskCore      // Keep long renders/cover decodes off CPU 0's idle
+                          // watchdog when available
   );
   assert(renderTaskHandle != nullptr && "Failed to create render task");
 }
@@ -46,13 +49,16 @@ void ActivityManager::renderTaskLoop() {
   while (true) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
     // Acquire the lock before reading currentActivity to avoid a TOCTOU race
-    // where the main task deletes the activity between the null-check and render().
+    // where the main task deletes the activity between the null-check and
+    // render().
     RenderLock lock;
     if (currentActivity) {
-      HalPowerManager::Lock powerLock;  // Ensure we don't go into low-power mode while rendering
+      HalPowerManager::Lock
+          powerLock;  // Ensure we don't go into low-power mode while rendering
       currentActivity->render(std::move(lock));
     }
-    // Notify any task blocked in requestUpdateAndWait() that the render is done.
+    // Notify any task blocked in requestUpdateAndWait() that the render is
+    // done.
     TaskHandle_t waiter = nullptr;
     taskENTER_CRITICAL(&activityManagerSpinlock);
     waiter = waitingTaskHandle;
@@ -74,7 +80,8 @@ void ActivityManager::loop() {
       return;
     }
 
-    // Note: do not hold a lock here, the loop() method must be responsible for acquire one if needed
+    // Note: do not hold a lock here, the loop() method must be responsible for
+    // acquire one if needed
     currentActivity->loop();
   }
 
@@ -84,7 +91,8 @@ void ActivityManager::loop() {
 
       if (!currentActivity) {
         // Should never happen in practice
-        LOG_ERR("ACT", "Pop set but currentActivity is null; ignoring pop request");
+        LOG_ERR("ACT",
+                "Pop set but currentActivity is null; ignoring pop request");
         pendingAction = PendingAction::None;
         continue;
       }
@@ -104,12 +112,14 @@ void ActivityManager::loop() {
       } else {
         currentActivity = std::move(stackActivities.back());
         stackActivities.pop_back();
-        LOG_DBG("ACT", "Popped from activity stack, new size = %zu", stackActivities.size());
+        LOG_DBG("ACT", "Popped from activity stack, new size = %zu",
+                stackActivities.size());
         // Handle result if necessary
         if (currentActivity->resultHandler) {
           LOG_DBG("ACT", "Handling result for popped activity");
 
-          // Move it here to avoid the case where handler calling another startActivityForResult()
+          // Move it here to avoid the case where handler calling another
+          // startActivityForResult()
           auto handler = std::move(currentActivity->resultHandler);
           currentActivity->resultHandler = nullptr;
           lock.unlock();  // Handler may acquire its own lock
@@ -121,7 +131,8 @@ void ActivityManager::loop() {
           requestUpdate();
         }
 
-        // Handler may request another pending action, we will handle it in the next loop iteration
+        // Handler may request another pending action, we will handle it in the
+        // next loop iteration
         continue;
       }
 
@@ -140,7 +151,8 @@ void ActivityManager::loop() {
       } else if (pendingAction == PendingAction::Push) {
         // Move current activity to stack
         stackActivities.push_back(std::move(currentActivity));
-        LOG_DBG("ACT", "Pushed to activity stack, new size = %zu", stackActivities.size());
+        LOG_DBG("ACT", "Pushed to activity stack, new size = %zu",
+                stackActivities.size());
       }
       pendingAction = PendingAction::None;
       currentActivity = std::move(pendingActivity);
@@ -148,7 +160,8 @@ void ActivityManager::loop() {
       lock.unlock();  // onEnter may acquire its own lock
       currentActivity->onEnter();
 
-      // onEnter may request another pending action, we will handle it in the next loop iteration
+      // onEnter may request another pending action, we will handle it in the
+      // next loop iteration
       continue;
     }
   }
@@ -171,10 +184,11 @@ void ActivityManager::exitActivity(const RenderLock& lock) {
 }
 
 void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
-  // Note: no lock here, this is usually called by loop() and we may run into deadlock
+  // Note: no lock here, this is usually called by loop() and we may run into
+  // deadlock
   if (currentActivity) {
-    // Defer launch if we're currently in an activity, to avoid deleting the current activity
-    // leading to the "delete this" problem
+    // Defer launch if we're currently in an activity, to avoid deleting the
+    // current activity leading to the "delete this" problem
     pendingActivity = std::move(newActivity);
     pendingAction = PendingAction::Replace;
   } else {
@@ -185,42 +199,62 @@ void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
 }
 
 void ActivityManager::goToFileTransfer() {
-  replaceActivity(std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput));
+  replaceActivity(
+      std::make_unique<CrossPointWebServerActivity>(renderer, mappedInput));
 }
 
-void ActivityManager::goToSettings() { replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput)); }
+void ActivityManager::goToSettings() {
+  replaceActivity(std::make_unique<SettingsActivity>(renderer, mappedInput));
+}
 
 void ActivityManager::goToFileBrowser(std::string path) {
-  replaceActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput, std::move(path)));
+  replaceActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput,
+                                                        std::move(path)));
 }
 
 void ActivityManager::goToRecentBooks() {
   replaceActivity(std::make_unique<RecentBooksActivity>(renderer, mappedInput));
 }
 
+// reading stats screen
+void ActivityManager::goToReadingStats() {
+  replaceActivity(
+      std::make_unique<ReadingStatsActivity>(renderer, mappedInput));
+}
+
 void ActivityManager::goToBrowser() {
   const auto& servers = OPDS_STORE.getServers();
   // Skip the server picker when there's only one server configured
   if (servers.size() == 1) {
-    replaceActivity(std::make_unique<OpdsBookBrowserActivity>(renderer, mappedInput, servers[0]));
+    replaceActivity(std::make_unique<OpdsBookBrowserActivity>(
+        renderer, mappedInput, servers[0]));
   } else {
-    replaceActivity(std::make_unique<OpdsServerListActivity>(renderer, mappedInput, true));
+    replaceActivity(
+        std::make_unique<OpdsServerListActivity>(renderer, mappedInput, true));
   }
 }
 
-void ActivityManager::goToReader(std::string path, const bool allowFastInitialRefresh) {
-  replaceActivity(std::make_unique<ReaderActivity>(renderer, mappedInput, std::move(path), allowFastInitialRefresh));
+void ActivityManager::goToReader(std::string path,
+                                 const bool allowFastInitialRefresh) {
+  replaceActivity(std::make_unique<ReaderActivity>(
+      renderer, mappedInput, std::move(path), allowFastInitialRefresh));
 }
 
 void ActivityManager::goToSleep(bool fromTimeout) {
-  replaceActivity(std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout));
-  loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
+  replaceActivity(
+      std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout));
+  loop();  // Important: sleep screen must be rendered immediately, the caller
+           // will go to sleep right after this returns
 }
 
-void ActivityManager::goToBoot() { replaceActivity(std::make_unique<BootActivity>(renderer, mappedInput)); }
+void ActivityManager::goToBoot() {
+  replaceActivity(std::make_unique<BootActivity>(renderer, mappedInput));
+}
 
-void ActivityManager::goToFullScreenMessage(std::string message, EpdFontFamily::Style style) {
-  replaceActivity(std::make_unique<FullScreenMessageActivity>(renderer, mappedInput, std::move(message), style));
+void ActivityManager::goToFullScreenMessage(std::string message,
+                                            EpdFontFamily::Style style) {
+  replaceActivity(std::make_unique<FullScreenMessageActivity>(
+      renderer, mappedInput, std::move(message), style));
 }
 
 void ActivityManager::goHome(HomeMenuItem initialMenuItem) {
@@ -238,9 +272,12 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem) {
       initialMenuItem = HomeMenuItem::SETTINGS_MENU;
     }
   }
-  replaceActivity(std::make_unique<HomeActivity>(renderer, mappedInput, initialMenuItem));
+  replaceActivity(
+      std::make_unique<HomeActivity>(renderer, mappedInput, initialMenuItem));
 }
-void ActivityManager::goToCrashReport() { replaceActivity(std::make_unique<CrashActivity>(renderer, mappedInput)); }
+void ActivityManager::goToCrashReport() {
+  replaceActivity(std::make_unique<CrashActivity>(renderer, mappedInput));
+}
 
 void ActivityManager::pushActivity(std::unique_ptr<Activity>&& activity) {
   if (pendingActivity) {
@@ -261,17 +298,25 @@ void ActivityManager::popActivity() {
   pendingAction = PendingAction::Pop;
 }
 
-bool ActivityManager::preventAutoSleep() const { return currentActivity && currentActivity->preventAutoSleep(); }
+bool ActivityManager::preventAutoSleep() const {
+  return currentActivity && currentActivity->preventAutoSleep();
+}
 
 bool ActivityManager::isReaderActivity() const {
   return std::any_of(stackActivities.begin(), stackActivities.end(),
-                     [](const auto& activity) { return activity->isReaderActivity(); }) ||
+                     [](const auto& activity) {
+                       return activity->isReaderActivity();
+                     }) ||
          (currentActivity && currentActivity->isReaderActivity());
 }
 
-bool ActivityManager::handleForcedRefresh() { return currentActivity && currentActivity->handleForcedRefresh(); }
+bool ActivityManager::handleForcedRefresh() {
+  return currentActivity && currentActivity->handleForcedRefresh();
+}
 
-bool ActivityManager::skipLoopDelay() const { return currentActivity && currentActivity->skipLoopDelay(); }
+bool ActivityManager::skipLoopDelay() const {
+  return currentActivity && currentActivity->skipLoopDelay();
+}
 
 ScreenshotInfo ActivityManager::getScreenshotInfo() const {
   if (currentActivity) {
@@ -311,11 +356,13 @@ void ActivityManager::requestUpdateAndWait() {
   // Render task cannot call requestUpdateAndWait() or it will cause a deadlock
   assert(!isRenderTask && "Render task cannot call requestUpdateAndWait()");
 
-  // There should never be the case where 2 tasks are waiting for a render at the same time
+  // There should never be the case where 2 tasks are waiting for a render at
+  // the same time
   assert(!alreadyWaiting && "Already waiting for a render to complete");
 
   // Cannot call while holding RenderLock or it will cause a deadlock
-  assert(!holdingRenderLock && "Cannot call requestUpdateAndWait() while holding RenderLock");
+  assert(!holdingRenderLock &&
+         "Cannot call requestUpdateAndWait() while holding RenderLock");
 
   xTaskNotify(renderTaskHandle, 1, eIncrement);
   ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -354,4 +401,6 @@ void RenderLock::unlock() {
  * @return true if renderingMutex is busy, otherwise false.
  *
  */
-bool RenderLock::peek() { return xQueuePeek(activityManager.renderingMutex, NULL, 0) != pdTRUE; };
+bool RenderLock::peek() {
+  return xQueuePeek(activityManager.renderingMutex, NULL, 0) != pdTRUE;
+};

@@ -335,17 +335,17 @@ void HomeActivity::render(RenderLock&&) {
   //                   "Current Book: Test Book");
 
   // Static for test
-  const char* progressText = "42%";
+  // const char* progressText = "42%";
 
-  const int progressTextWidth =
-      renderer.getTextWidth(UI_10_FONT_ID, progressText);
+  // const int progressTextWidth =
+  //     renderer.getTextWidth(UI_10_FONT_ID, progressText);
 
-  const int progressX =
-      pageWidth - metrics.contentSidePadding - progressTextWidth;
+  // const int progressX =
+  //     pageWidth - metrics.contentSidePadding - progressTextWidth;
 
-  const int progressY = metrics.homeTopPadding - metrics.verticalSpacing;
+  // const int progressY = metrics.homeTopPadding - metrics.verticalSpacing;
 
-  renderer.drawText(UI_10_FONT_ID, progressX, progressY, progressText);
+  // renderer.drawText(UI_10_FONT_ID, progressX, progressY, progressText);
 
   // Build menu items dynamically
   std::vector<const char*> menuItems = {
