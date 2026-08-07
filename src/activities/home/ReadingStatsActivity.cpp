@@ -21,7 +21,7 @@ void ReadingStatsActivity::onEnter() {
     // fallback if there arent any books
     currentBookTitle = "No recent book";
   }
-  const auto requestUpdate();
+  requestUpdate();
 }
 
 void ReadingStatsActivity::loop() {
