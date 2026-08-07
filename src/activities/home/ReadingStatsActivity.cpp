@@ -1,7 +1,9 @@
+#include "ReadingStatsActivity.h"
+
 #include <GfxRenderer.h>
 
 #include "MappedInputManager.h"
-#include "ReadingStatsActivity.h"
+#include "RecentBooksStore.h"  // crosspoints built-in recent
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -11,7 +13,15 @@ ReadingStatsActivity::ReadingStatsActivity(GfxRenderer& renderer,
 
 void ReadingStatsActivity::onEnter() {
   Activity::onEnter();
-  requestUpdate();
+  // Start getting the books (using line from HomeActivity.cpp)
+  const auto& books = RECENT_BOOKS.getBooks();
+  if (!books.empty()) {
+    currentBookTitle = books[0].title;
+  } else {
+    // fallback if there arent any books
+    currentBookTitle = "No recent book";
+  }
+  const auto requestUpdate();
 }
 
 void ReadingStatsActivity::loop() {
@@ -31,7 +41,8 @@ void ReadingStatsActivity::render(RenderLock&&) {
                  "Reading Stats");
 
   renderer.drawCenteredText(UI_10_FONT_ID, metrics.homeTopPadding + 80,
-                            "Stats page works");
-
+                            currentBookTitle.c_str());
+  //  using c_str because CP drawing func expects text in the older c-style
+  //  string
   renderer.displayBuffer();
 }

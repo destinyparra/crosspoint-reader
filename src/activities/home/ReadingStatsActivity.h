@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 #include "activities/Activity.h"
 
@@ -10,4 +11,7 @@ class ReadingStatsActivity final : public Activity {
   void onEnter() override;
   void loop() override;
   void render(RenderLock&&) override;
+
+ private:
+  std::string currentBookTitle;
 };

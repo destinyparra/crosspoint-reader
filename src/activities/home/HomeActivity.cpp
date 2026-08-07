@@ -34,7 +34,10 @@ int HomeActivity::getMenuItemCount() const {
 
 void HomeActivity::loadRecentBooks(int maxBooks) {
   recentBooks.clear();
-  const auto& books = RECENT_BOOKS.getBooks();
+  const auto& books =
+      RECENT_BOOKS
+          .getBooks();  // RECENT_BOOKS is CPs shared recent bookstore and
+                        // .getbooks() retrieves its collection of recent books
   recentBooks.reserve(std::min(static_cast<int>(books.size()), maxBooks));
 
   for (const RecentBook& book : books) {
