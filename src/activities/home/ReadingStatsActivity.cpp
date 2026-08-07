@@ -40,8 +40,29 @@ void ReadingStatsActivity::render(RenderLock&&) {
                  Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding},
                  "Reading Stats");
 
-  renderer.drawCenteredText(UI_10_FONT_ID, metrics.homeTopPadding + 80,
-                            currentBookTitle.c_str());
+  //  defining own padding
+  const int titleWidth =
+      renderer.getTextWidth(UI_10_FONT_ID, currentBookTitle.c_str());
+  const int sidePadding = 20;
+  const int availableWidth = pageWidth - (sidePadding * 2);
+
+  if (titleWidth <= availableWidth) {
+    renderer.drawCenteredText(UI_10_FONT_ID, metrics.homeTopPadding + 80,
+                              currentBookTitle.c_str());
+  } else {
+    size_t middle = currentBookTitle.length() / 2;
+    // find space before midpoint
+    size_t splitPosition = currentBookTitle.rfind(' ', middle);
+
+    // start at char 0 and take everything until splitpOstion
+    if (splitPosition != std::string::npos) {
+      std::string firstLine = currentBookTitle.substr(0, splitPosition);
+      std::string secondLine = currentBookTitle.substr(
+          splitPosition +
+          1);  // the +1 prevents the second line from starting with a space
+    }
+  }
+
   //  using c_str because CP drawing func expects text in the older c-style
   //  string
   renderer.displayBuffer();
