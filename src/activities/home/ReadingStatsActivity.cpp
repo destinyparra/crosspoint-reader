@@ -2,6 +2,9 @@
 
 #include <GfxRenderer.h>
 
+#include <sstream>
+#include <vector>
+
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"  // crosspoints built-in recent
 #include "components/UITheme.h"
@@ -46,21 +49,40 @@ void ReadingStatsActivity::render(RenderLock&&) {
   const int sidePadding = 20;
   const int availableWidth = pageWidth - (sidePadding * 2);
 
-  if (titleWidth <= availableWidth) {
-    renderer.drawCenteredText(UI_10_FONT_ID, metrics.homeTopPadding + 80,
-                              currentBookTitle.c_str());
-  } else {
-    size_t middle = currentBookTitle.length() / 2;
-    // find space before midpoint
-    size_t splitPosition = currentBookTitle.rfind(' ', middle);
+  std::vector<std::string> titleLines;
 
-    // start at char 0 and take everything until splitpOstion
-    if (splitPosition != std::string::npos) {
-      std::string firstLine = currentBookTitle.substr(0, splitPosition);
-      std::string secondLine = currentBookTitle.substr(
-          splitPosition +
-          1);  // the +1 prevents the second line from starting with a space
+  // break the title into individual words
+
+  std::istringstream titleStream(
+      currentBookTitle);  // reads the title one word at a time
+
+  std::string word;         // the word currently considering
+  std::string currentLine;  // the line currently building
+
+  // loop thru every word. >> operator automatically separates them at
+  // whitespace
+  while (titleStream >> word) {
+    std::string testLine;
+
+    if (currentLine.empty()) {
+      testLine = word;
+    } else {
+      testLine = currentLine + " " + word;
     }
+    const int testWidth =
+        renderer.getTextWidth(UI_10_FONT_ID, testLine.c_str());
+
+    if (testWidth <= availableWidth) {
+      currentLine = testLine;
+    } else {
+      titleLines.push_back(currentLine);
+      currentLine = word;
+    }
+  }
+  // When the while loop finishes, currentLine still contains the lastline
+
+  if (!currentLine.empty()) {
+    titleLines.push_back(currentLine);
   }
 
   //  using c_str because CP drawing func expects text in the older c-style
