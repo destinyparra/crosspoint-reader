@@ -75,8 +75,37 @@ void ReadingStatsActivity::render(RenderLock&&) {
     if (testWidth <= availableWidth) {
       currentLine = testLine;
     } else {
-      titleLines.push_back(currentLine);
-      currentLine = word;
+      // save curr line built
+      if (!currentLine.empty()) {
+        titleLines.push_back(currentLine);
+        currentLine.clear();
+      }
+
+      // check whether this word fits by itself
+      const int wordWidth = renderer.getTextWidth(UI_10_FONT_ID, word.c_str());
+
+      if (wordWidth <= availableWidth) {
+        currentLine = word;
+      } else {
+        std::string chunk;
+
+        for (char c : word) {
+          std::string testChunk = chunk + c;
+
+          const int chunkWidth =
+              renderer.getTextWidth(UI_10_FONT_ID, testChunk.c_str());
+
+          if (chunkWidth <= availableWidth) {
+            chunk = testChunk;
+          } else {
+            if (!chunk.empty()) {
+              titleLines.push_back(chunk);
+            }
+            chunk = std::string(1, c);
+          }
+        }
+        currentLine = chunk;
+      }
     }
   }
   // When the while loop finishes, currentLine still contains the lastline
@@ -105,7 +134,50 @@ void ReadingStatsActivity::render(RenderLock&&) {
     titleY += lineHeight + 4;  // replace w a crosspoint theme spacing value
   }
 
+  // drawing the text inside the circle
+  for (const std::string& line : titleLines) {
+    renderer.drawCenteredText(UI_10_FONT_ID, titleY, line.c_str());
+    titleY += lineHeight + 4;
+  }
+  const int circleCenterX = pageWidth / 2;  // puts horizontally in the middle
+  const int circleCenterY =
+      titleY + 60;  // places 60 pixels below the end of wrapped title
+  const int circleRadius = 45;    // controls the size
+  const int circleLineWidth = 3;  // controls the thickness
+
+  renderer.drawArc(circleRadius, circleCenterX, circleCenterY, 1, -1,
+                   circleLineWidth, true);  // upper-right quarter
+  renderer.drawArc(circleRadius, circleCenterX, circleCenterY, -1, -1,
+                   circleLineWidth, true);  // upper-left quarter
+  renderer.drawArc(circleRadius, circleCenterX, circleCenterY, -1, 1,
+                   circleLineWidth, true);  // lower-right quarter
+  renderer.drawArc(circleRadius, circleCenterX, circleCenterY, 1, 1,
+                   circleLineWidth, true);  // lower-left quarter
+
+  const char* progressText = "42%";
+
+  renderer.drawCenteredText(UI_10_FONT_ID, circleCenterY + 5, progressText);
   //  using c_str because CP drawing func expects text in the older c-style
   //  string
   renderer.displayBuffer();
 }
+
+// drawArc
+// drawArc(maxRadius, cx, cy, xDir, yDir, lineWidth, state)
+// maxRadius → 45
+// cx        → horizontal center
+// cy        → vertical center
+// xDir      → left (-1) or right (+1)
+// yDir      → up (-1) or down (+1)
+// lineWidth → 3
+// state     → true means draw black pixels
+
+//              yDir = -1
+
+//              -1,-1 | +1,-1
+//                     |
+//              -------+-------
+//                     |
+//              -1,+1 | +1,+1
+
+//              yDir = +1
